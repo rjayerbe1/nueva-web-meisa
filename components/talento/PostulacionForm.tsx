@@ -9,6 +9,27 @@ const INPUT_CLS =
 const LABEL_CLS =
   "mb-1.5 block font-lato text-[11px] font-bold uppercase tracking-[0.15em] text-slate-600"
 
+// En el celular la conexión se cae a ratos y el navegador solo dice "Failed to fetch":
+// un corte de red se reintenta una vez antes de mostrarle el error al candidato.
+async function fetchConReintento(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e
+    await new Promise((r) => setTimeout(r, 1500))
+    return fetch(url, init)
+  }
+}
+
+// Un 502/504 del balanceador llega en HTML: no reventar con un error de JSON
+async function leerJson(res: Response): Promise<{ error?: string; [k: string]: any }> {
+  try {
+    return await res.json()
+  } catch {
+    return {}
+  }
+}
+
 export function PostulacionForm({
   vacanteSlug,
   vacanteTitulo,
@@ -73,10 +94,11 @@ export function PostulacionForm({
     try {
       const fd = new FormData()
       fd.append("file", cvFile)
-      const up = await fetch("/api/talento/cv-upload", { method: "POST", body: fd })
-      const upData = await up.json()
+      const up = await fetchConReintento("/api/talento/cv-upload", { method: "POST", body: fd })
+      const upData = await leerJson(up)
       if (!up.ok) throw new Error(upData.error ?? "Error subiendo la hoja de vida")
 
+      // Sin reintento: postular crea un candidato por llamada y repetirla podría duplicarlo
       const res = await fetch("/api/talento/postular", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -97,11 +119,16 @@ export function PostulacionForm({
           sitioWeb,
         }),
       })
-      const data = await res.json()
+      const data = await leerJson(res)
       if (!res.ok) throw new Error(data.error ?? "Error enviando la postulación")
       setEnviado(true)
     } catch (err: any) {
-      setError(err.message ?? "Error enviando la postulación")
+      // fetch lanza TypeError ("Failed to fetch", "Load failed"…) cuando no hubo respuesta
+      setError(
+        err instanceof TypeError
+          ? "No se pudo conectar con el servidor. Revise su conexión a internet e intente de nuevo."
+          : err.message ?? "Error enviando la postulación",
+      )
     } finally {
       setEnviando(false)
     }
