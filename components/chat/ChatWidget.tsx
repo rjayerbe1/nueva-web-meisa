@@ -179,6 +179,9 @@ export function ChatWidget() {
   useEffect(() => {
     if (typeof window === 'undefined') return
     if (window.localStorage.getItem('meisa_chat_hint_seen')) return
+    // En el portal de proveedores la invitación comercial estorba (tapa el
+    // botón de enviar en el celular); el botón del chat sigue disponible.
+    if (window.location.pathname.startsWith('/proveedores')) return
     const onScroll = () => {
       if (window.scrollY > window.innerHeight * 0.8) {
         setHint(true)

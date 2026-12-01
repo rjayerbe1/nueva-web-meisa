@@ -61,6 +61,16 @@ export default async function PublicLayout({
     })
   }
 
+  // Portal de certificados de retención para proveedores: va en código (no en
+  // FooterLink de la DB) porque depende de rutas de este mismo despliegue.
+  if (!footerLinks.some((f) => f.href === '/proveedores/certificados')) {
+    footerLinks.push({
+      grupo: 'empresa',
+      label: 'Certificados de retención',
+      href: '/proveedores/certificados',
+    })
+  }
+
   const plantas = plantasDB.map((p) => ({
     nombre: p.nombre,
     ubicacion: p.ubicacion,
