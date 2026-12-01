@@ -47,21 +47,14 @@ interface Certificado {
   expedido: string | null
 }
 
-const TIPO: Record<string, { corto: string; orden: number; color: string }> = {
-  FTE: { corto: "Retención en la fuente", orden: 1, color: "bg-blue-700 text-white" },
-  TIM: { corto: "Timbre", orden: 2, color: "bg-slate-700 text-white" },
-  IVA: { corto: "IVA", orden: 3, color: "bg-blue-100 text-blue-800" },
-  ICA: { corto: "ICA", orden: 4, color: "bg-red-50 text-red-700" },
+const TIPO: Record<string, { corto: string; color: string }> = {
+  FTE: { corto: "Retención en la fuente", color: "bg-blue-700 text-white" },
+  TIM: { corto: "Timbre", color: "bg-slate-700 text-white" },
+  IVA: { corto: "IVA", color: "bg-blue-100 text-blue-800" },
+  ICA: { corto: "ICA", color: "bg-red-50 text-red-700" },
 }
 
 const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 })
-
-/** Mes en que cierra el periodo: A = 12, B5 = 10, M03 = 3. Sirve para ordenar dentro del año. */
-function mesCierre(p: string) {
-  if (p === "A") return 12
-  if (p.startsWith("B")) return Number(p.slice(1)) * 2
-  return Number(p.slice(1)) || 0
-}
 
 function fechaCorta(iso: string | null) {
   if (!iso) return null
@@ -138,7 +131,7 @@ export function PortalCertificados() {
     setAviso(null)
     const limpio = nit.includes("-") ? nit.slice(0, nit.lastIndexOf("-")) : nit
     if (limpio.replace(/\D/g, "").length < 5) {
-      setError("Escribe el NIT sin dígito de verificación, solo números.")
+      setError("Escribe el NIT, solo números.")
       return
     }
     setEnviando(true)
@@ -235,24 +228,19 @@ export function PortalCertificados() {
     }
   }
 
+  // El backend ya entrega el orden bueno (año ↓; dentro del año, el anual primero y luego
+  // bimestres y meses por su último mes): aquí solo se agrupa por año, sin reordenar.
   const porAnio = useMemo(() => {
     const grupos = new Map<number, Certificado[]>()
     for (const c of certificados) {
       if (!grupos.has(c.anio)) grupos.set(c.anio, [])
       grupos.get(c.anio)!.push(c)
     }
-    return Array.from(grupos.entries())
-      .sort((a, b) => b[0] - a[0])
-      .map(([anio, lista]) => ({
-        anio,
-        lista: lista.sort(
-          (a, b) =>
-            mesCierre(b.periodo) - mesCierre(a.periodo) ||
-            (TIPO[a.tipo]?.orden ?? 9) - (TIPO[b.tipo]?.orden ?? 9) ||
-            String(a.ciudad).localeCompare(String(b.ciudad)),
-        ),
-        total: lista.reduce((s, c) => s + (c.retenido || 0), 0),
-      }))
+    return Array.from(grupos.entries()).map(([anio, lista]) => ({
+      anio,
+      lista,
+      total: lista.reduce((s, c) => s + (c.retenido || 0), 0),
+    }))
   }, [certificados])
 
   const urlActualizar = `/proveedores/certificados/actualizar-correo${nitEnviado ? `?nit=${nitEnviado}` : ""}`
@@ -294,7 +282,7 @@ export function PortalCertificados() {
                     onChange={(e) => setNit(e.target.value.replace(/[^\d.\- ]/g, "").slice(0, 20))}
                     className={campo}
                   />
-                  <p className={ayuda}>Sin dígito de verificación. Si lo escribes con guion, lo quitamos.</p>
+                  <p className={ayuda}>Con o sin dígito de verificación.</p>
 
                   {error && (
                     <p className={`${cajaError} mt-5`} role="alert">
@@ -387,7 +375,7 @@ export function PortalCertificados() {
               </div>
               <ul className="space-y-2.5 font-lato text-sm leading-relaxed text-slate-600">
                 <li>El código llega al correo que MEISA tiene registrado para el NIT, el mismo al que enviamos los certificados.</li>
-                <li>Aquí están los certificados de retención en la fuente, IVA e ICA que ya expedimos, agrupados por año.</li>
+                <li>Aquí están los certificados de retención en la fuente, timbre, IVA e ICA que ya expedimos, agrupados por año.</li>
                 <li>Cada certificado trae un código de verificación para comprobar que es auténtico.</li>
               </ul>
             </div>
@@ -479,7 +467,7 @@ export function PortalCertificados() {
 
               <ul className="divide-y divide-slate-200 border border-slate-200 bg-white">
                 {lista.map((c) => {
-                  const t = TIPO[c.tipo] || { corto: c.tipo, orden: 9, color: "bg-slate-100 text-slate-700" }
+                  const t = TIPO[c.tipo] || { corto: c.tipo, color: "bg-slate-100 text-slate-700" }
                   return (
                     <li key={c.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
                       <div className="flex min-w-0 flex-1 gap-3">

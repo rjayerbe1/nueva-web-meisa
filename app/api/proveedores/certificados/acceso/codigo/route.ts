@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
     const nit = limpiarNit(body?.nit)
     if (!nit) {
       return Response.json(
-        { error: { codigo: "datos_invalidos", mensaje: "Escribe el NIT sin dígito de verificación." } },
+        { error: { codigo: "datos_invalidos", mensaje: "Escribe el NIT, solo números." } },
         { status: 400 },
       )
     }

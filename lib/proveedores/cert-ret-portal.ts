@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server"
+import JSZip from "jszip"
 
 /**
  * Puente con `certRetPortal` (Cloud Function de produccion-reportes, us-east1).
@@ -124,16 +125,31 @@ export async function portalJson<T>(ruta: string, body: unknown, req: NextReques
   return (await res.json()) as T
 }
 
+async function archivo(res: Response, defecto: string) {
+  const disp = res.headers.get("content-disposition") || ""
+  const m = /filename="?([^";]+)"?/i.exec(disp)
+  return { bytes: await res.arrayBuffer(), nombre: m?.[1] || defecto }
+}
+
 export async function portalPdf(
   token: string,
   id: string,
   req: NextRequest,
 ): Promise<{ bytes: ArrayBuffer; nombre: string }> {
   if (mockActivo()) return { bytes: pdfDeEjemplo(id), nombre: `${id}.pdf` }
-  const res = await llamar("/certificados/pdf", { token, id }, req)
-  const disp = res.headers.get("content-disposition") || ""
-  const m = /filename="?([^";]+)"?/i.exec(disp)
-  return { bytes: await res.arrayBuffer(), nombre: m?.[1] || `${id}.pdf` }
+  return archivo(await llamar("/certificados/pdf", { token, id }, req), `${id}.pdf`)
+}
+
+/** «Descargar todos»: el backend arma el .zip (ruta 4b del contrato). Sin año = todos. */
+export async function portalZip(
+  token: string,
+  anio: number | null,
+  req: NextRequest,
+): Promise<{ bytes: ArrayBuffer; nombre: string }> {
+  const defecto = `Certificados de retencion MEISA${anio ? ` - ${anio}` : ""}.zip`
+  if (mockActivo()) return { bytes: await zipDeEjemplo(anio), nombre: defecto }
+  const body = anio ? { token, anio } : { token }
+  return archivo(await llamar("/certificados/zip", body, req), defecto)
 }
 
 /** Respuesta JSON de error uniforme para el navegador. */
@@ -178,6 +194,11 @@ const MOCK_CERTS: Certificado[] = [
     base: 48250000, retenido: 1930000, codigoVerificacion: "CR-260310-77bb12aa", expedido: "2026-03-10",
   },
   {
+    id: "TIM-2025-A-900420488", tipo: "TIM", titulo: "Certificado de retención del impuesto de timbre",
+    anio: 2025, periodo: "A", periodoTexto: "Año gravable 2025", ciudad: "Jamundí",
+    base: 12000000, retenido: 180000, codigoVerificacion: "CR-260310-5e6f7a8b", expedido: "2026-03-10",
+  },
+  {
     id: "IVA-2025-B6-900420488", tipo: "IVA", titulo: "Certificado de retención de IVA",
     anio: 2025, periodo: "B6", periodoTexto: "Bimestre 6 de 2025 (noviembre y diciembre)",
     ciudad: "Jamundí", base: 7800000, retenido: 222300, codigoVerificacion: "CR-260115-0c9d8e7f", expedido: "2026-01-15",
@@ -188,7 +209,8 @@ function mock(ruta: string, body: unknown): unknown {
   const b = (body || {}) as Record<string, string>
   switch (ruta) {
     case "/acceso/codigo":
-      return { ok: true, destino: limpiarNit(b.nit) === "900420488" ? "ro****@herma.co" : null }
+      // Igual que el backend: el NIT tal cual y, si no aparece, sin el último dígito (DV pegado).
+      return { ok: true, destino: ["900420488", "9004204887"].includes(limpiarNit(b.nit)) ? "ro****@herma.co" : null }
     case "/acceso/entrar":
       if (String(b.codigo) !== "123456") throw new ErrorPortal(400, "codigo_incorrecto", "El código no es correcto.")
       return {
@@ -206,6 +228,14 @@ function mock(ruta: string, body: unknown): unknown {
     default:
       throw new ErrorPortal(404, "no_encontrado", "Ruta no encontrada.")
   }
+}
+
+async function zipDeEjemplo(anio: number | null): Promise<ArrayBuffer> {
+  const lista = MOCK_CERTS.filter((c) => !anio || c.anio === anio)
+  if (!lista.length) throw new ErrorPortal(404, "no_encontrado", "No hay certificados para descargar.")
+  const zip = new JSZip()
+  for (const c of lista) zip.file(`${c.id} - HERMA SOLUCIONES SAS.pdf`, pdfDeEjemplo(c.id))
+  return zip.generateAsync({ type: "arraybuffer", compression: "DEFLATE" })
 }
 
 function pdfDeEjemplo(id: string): ArrayBuffer {

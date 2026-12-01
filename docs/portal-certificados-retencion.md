@@ -22,11 +22,11 @@ Rutas API de la web y a qué ruta del backend van:
 
 | Web | Backend | Nota |
 |---|---|---|
-| `POST acceso/codigo` | `/acceso/codigo` | limpia el NIT (quita DV si viene con guion) |
+| `POST acceso/codigo` | `/acceso/codigo` | limpia el NIT (puntos, espacios y lo que va después de un guion); si el DV viene pegado, el backend prueba sin el último dígito |
 | `POST acceso/entrar` | `/acceso/entrar` | guarda el token en la cookie httpOnly `meisa_cert_ret` (SameSite=Strict, path `/api/proveedores/certificados`, vence con `expiraEn`) |
 | `GET lista` | `/certificados` | si la sesión venció, borra la cookie y la página vuelve al paso del NIT |
 | `GET pdf?id=` | `/certificados/pdf` | devuelve el PDF tal cual |
-| `GET zip[?anio=]` | `/certificados` + `/certificados/pdf` × N | «Descargar todos»: arma un .zip en el servidor (máx. 80, de a 3 en paralelo) |
+| `GET zip[?anio=]` | `/certificados/zip` | «Descargar todos» (todo o un año); el .zip lo arma el backend |
 | `POST salir` | — | borra la cookie |
 | `POST solicitud/codigo-correo` | `/solicitud/codigo-correo` | |
 | `POST solicitud/enviar` | `/solicitud` | el navegador manda multipart; la web valida PDF (`%PDF-`) y ≤ 5 MB y lo reenvía en base64. No se guarda nada en la web |
@@ -38,13 +38,15 @@ Cada llamada lleva `Authorization: Bearer $CERT_RET_PORTAL_API_KEY`, `X-Cliente-
 ## Variables de entorno
 
 - `CERT_RET_PORTAL_API_KEY` — **obligatoria**, solo servidor. Sin ella el portal responde «No pudimos
-  conectarnos…». Hay que agregarla a los dos servicios de Cloud Run (`meisa-web-dev` y `meisa-web`) y a
-  los workflows (`--update-env-vars` de `deploy-to-cloudrun.yml` y `deploy-to-prod.yml`) cuando Roberto
-  dé la orden de desplegar. Todavía **no** está puesta.
+  conectarnos…». La clave ya existe en Secret Manager del proyecto `produccion-reportes`. Del lado de la
+  web falta ponerla en los dos servicios de Cloud Run (`meisa-web-dev` y `meisa-web`) y en los workflows
+  (`--update-env-vars` de `deploy-to-cloudrun.yml` y `deploy-to-prod.yml`, vía secreto de GitHub)
+  cuando Roberto dé la orden de desplegar. Todavía **no** está puesta.
 - `CERT_RET_PORTAL_URL` — opcional, por defecto
   `https://us-east1-produccion-reportes.cloudfunctions.net/certRetPortal`.
 - `CERT_RET_PORTAL_MOCK=1` — solo desarrollo (se ignora con `NODE_ENV=production`): datos de ejemplo.
-  NIT `900420488`, código `123456` (también para el código del correo nuevo).
+  NIT `900420488` (o `9004204887`, con el DV pegado), código `123456` (también para el código del
+  correo nuevo). Trae los cuatro tipos (fuente, timbre, IVA, ICA) y simula el .zip.
 
 Probar en local: `CERT_RET_PORTAL_MOCK=1 CERT_RET_PORTAL_API_KEY=x npx next dev -p 3107` y abrir
 `/proveedores/certificados`.
@@ -60,38 +62,31 @@ Probar en local: `CERT_RET_PORTAL_MOCK=1 CERT_RET_PORTAL_API_KEY=x npx next dev 
 - Cuando el NIT no tiene certificados o correo (`destino: null`) se muestra el mismo paso del código con
   el texto «Si el NIT tiene certificados y correo registrado, te llegó un código», para no revelar qué
   NIT existen.
-- La lista se ordena en la web por año ↓, mes de cierre del periodo ↓ (A = 12, B5 = 10, M03 = 3), tipo
-  (fuente, timbre, IVA, ICA) y ciudad.
+- La lista sale en el orden del backend (año ↓; dentro del año, el anual primero y luego bimestres y
+  meses por su último mes); la web solo la agrupa por año.
 - En `/proveedores/*` no sale el globo «¿Dudas sobre tu proyecto?» del chat comercial (tapaba el botón
   de enviar en el celular); el botón del chat sigue.
 - La portada se puede indexar (no está en el sitemap todavía); `actualizar-correo` va con `noindex`.
 
+
 ## Preguntas al backend
 
-1. **NIT con DV pegado sin guion.** Si el proveedor escribe `9004204887` (con el DV al final y sin
-   guion), ni la web ni `limpiarNit` del backend pueden saber que el 7 es el DV, y el NIT no se
-   encuentra. ¿El backend puede probar también sin el último dígito cuando el NIT completo no existe
-   (y el DV calculado coincide)? Por ahora la web pide «sin dígito de verificación».
-2. **Orden de `/certificados`.** El backend ordena el periodo con `localeCompare` descendente, que mezcla
-   mal anual, bimestres y meses del mismo año (`M10` > `B6` > `A`). La web lo reordena por mes de cierre,
-   pero conviene corregirlo allá también.
-3. **«Descargar todos».** No hay ruta zip; la web arma el .zip pidiendo los PDF uno por uno (cada uno
-   suma a `descargasPortal`, así que un «descargar todos» de 10 cuenta 10 descargas). ¿Se agrega
-   `POST /certificados/zip` en el backend, o se deja así? Si se deja, ¿está bien que cuente por PDF?
-4. **`X-Cliente-UA`.** El backend lee esa cabecera en `/solicitud` pero el contrato no la menciona. La web
-   ya la manda en todas las llamadas; agregarla al contrato.
-5. **RUT «expedido hace menos de un año».** El contrato lo pide, pero el backend no lo valida (solo deja
-   `revisionRut.fechaMasReciente` para Jimena). ¿Se queda como revisión manual de Jimena o el backend
-   debe rechazarlo? La web solo lo avisa en el texto.
-6. **Tamaño del cuerpo de `/solicitud`.** Un RUT de 5 MB viaja como ~6,7 MB de JSON en base64. Cabe en
-   Cloud Functions v2 (32 MB), solo confirmar que no hay un límite de `express.json` más bajo en la
-   función.
-7. **Timbre.** El encargo habla de fuente, IVA e ICA, pero el backend también expide `TIM` (timbre). La
-   web lo muestra si viene. ¿Debe salir en el portal?
-8. **Correo de contacto.** La web muestra `tesoreria@meisa.com.co` para «falta un certificado o una
-   cifra no cuadra». Confirmar que esa es la dirección (en el plan figura como «tesoreria@»).
-9. **Clave compartida.** ¿Quién genera `CERT_RET_PORTAL_API_KEY` y la pone en Secret Manager de
-   produccion-reportes? La web la necesita en Cloud Run de dev y prod (mismo backend para los dos: dev
-   verá certificados reales, igual que pasa con la base de datos).
-10. **Mensajes del backend.** Se muestran tal cual al proveedor; vienen con tuteo («Pide uno nuevo»),
-    que cuadra con la web. Solo avisar si se cambian, porque la web no los traduce.
+Respondidas por la sesión «🧾 Certificados retención» el 1-dic-2026 (sección «Respuestas a las
+"Preguntas al backend"» de `contrato-portal.md`). Lo que cambió en la web va en cada punto.
+
+1. **NIT con el DV pegado y sin guion** — el backend prueba el número tal cual y, si no tiene
+   certificados, sin el último dígito (`acceso/codigo` y `acceso/entrar`). La web solo limpia puntos,
+   espacios y lo que va después de un guion; el texto ahora dice «Con o sin dígito de verificación».
+   (El formulario de cambio de correo sigue pidiendo el NIT sin DV, porque ese NIT se guarda tal cual.)
+2. **Orden de periodos** — corregido en el backend; la web ya no reordena.
+3. **Zip** — ruta nueva `POST /certificados/zip { token, anio? }` → `application/zip`. La web la usa
+   para «Descargar todos» (por año y todo junto) y el simulador la imita. Cuenta una descarga por
+   certificado incluido.
+4. **RUT de menos de un año** — el backend lo marca en `revisionRut.menosDeUnAnio` para Jimena; no lo
+   rechaza solo. La web lo sigue avisando en el texto.
+5. **Timbre** — sí se muestra. Los textos de la portada ya lo nombran.
+6. **Correo de contacto** — `tesoreria@meisa.com.co`, como está en la web.
+
+Pendientes que no son preguntas: poner `CERT_RET_PORTAL_API_KEY` en Cloud Run y en los workflows
+cuando Roberto dé la orden de desplegar, y confirmar que el cuerpo de `/solicitud` con un RUT de 5 MB
+(~6,7 MB en base64) entra sin problema la primera vez que se pruebe contra el backend real.
