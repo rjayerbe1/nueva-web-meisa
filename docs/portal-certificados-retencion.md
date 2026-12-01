@@ -38,10 +38,12 @@ Cada llamada lleva `Authorization: Bearer $CERT_RET_PORTAL_API_KEY`, `X-Cliente-
 ## Variables de entorno
 
 - `CERT_RET_PORTAL_API_KEY` — **obligatoria**, solo servidor. Sin ella el portal responde «No pudimos
-  conectarnos…». La clave ya existe en Secret Manager del proyecto `produccion-reportes`. Del lado de la
-  web falta ponerla en los dos servicios de Cloud Run (`meisa-web-dev` y `meisa-web`) y en los workflows
-  (`--update-env-vars` de `deploy-to-cloudrun.yml` y `deploy-to-prod.yml`, vía secreto de GitHub)
-  cuando Roberto dé la orden de desplegar. Todavía **no** está puesta.
+  conectarnos…». La fuente es Secret Manager de `produccion-reportes`
+  (secreto `CERT_RET_PORTAL_API_KEY`). Desde el 1-dic-2026 está copiada al secreto de GitHub
+  `CERT_RET_PORTAL_API_KEY` del repo, y los dos workflows (`deploy-to-cloudrun.yml` y
+  `deploy-to-prod.yml`) la ponen en Cloud Run con `--update-env-vars`, igual que las otras claves de la
+  web. Si se rota allá: `gcloud secrets versions access latest --secret=CERT_RET_PORTAL_API_KEY
+  --project=produccion-reportes | gh secret set CERT_RET_PORTAL_API_KEY` y volver a desplegar dev y prod.
 - `CERT_RET_PORTAL_URL` — opcional, por defecto
   `https://us-east1-produccion-reportes.cloudfunctions.net/certRetPortal`.
 - `CERT_RET_PORTAL_MOCK=1` — solo desarrollo (se ignora con `NODE_ENV=production`): datos de ejemplo.
