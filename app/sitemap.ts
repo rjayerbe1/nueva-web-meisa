@@ -66,6 +66,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly',
       priority: 0.8,
     },
+    // Portal de certificados de retención para proveedores (la subpágina
+    // actualizar-correo lleva noindex y no va aquí).
+    {
+      url: `${BASE_URL}/proveedores/certificados`,
+      lastModified: new Date(),
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
     // Página pilar del clúster SEO (keyword nacional)
     {
       url: `${BASE_URL}/estructuras-metalicas-colombia`,

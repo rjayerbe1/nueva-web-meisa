@@ -68,7 +68,7 @@ Probar en local: `CERT_RET_PORTAL_MOCK=1 CERT_RET_PORTAL_API_KEY=x npx next dev 
   meses por su último mes); la web solo la agrupa por año.
 - En `/proveedores/*` no sale el globo «¿Dudas sobre tu proyecto?» del chat comercial (tapaba el botón
   de enviar en el celular); el botón del chat sigue.
-- La portada se puede indexar (no está en el sitemap todavía); `actualizar-correo` va con `noindex`.
+- La portada se puede indexar y está en el sitemap (`app/sitemap.ts`, prioridad 0.3); `actualizar-correo` va con `noindex`.
 
 
 ## Preguntas al backend
