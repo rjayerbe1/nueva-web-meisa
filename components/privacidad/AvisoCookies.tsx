@@ -59,6 +59,14 @@ export function AvisoCookies({ gaId }: { gaId: string }) {
   const medir = decision === "aceptada" && !SIN_ANALITICA.some((r) => pathname.startsWith(r))
   if (medir) analiticaCargada.current = true
 
+  // gtag no se descarga al pasar al panel con la navegación del sitio: se apaga
+  // con la bandera oficial ga-disable mientras la ruta no se mide.
+  useEffect(() => {
+    if (analiticaCargada.current) {
+      ;(window as unknown as Record<string, boolean>)[`ga-disable-${gaId}`] = !medir
+    }
+  }, [gaId, medir])
+
   return (
     <>
       {medir && <GoogleAnalytics gaId={gaId} />}
