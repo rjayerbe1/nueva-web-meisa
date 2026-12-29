@@ -73,7 +73,7 @@ export function AvisoCookies({ gaId }: { gaId: string }) {
       {visible && (
         <section
           aria-labelledby="aviso-cookies-titulo"
-          className="fixed inset-x-0 bottom-0 z-[100] border-t border-slate-200 bg-white/95 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] backdrop-blur"
+          className="fixed inset-x-0 bottom-0 z-[100] print:hidden border-t border-slate-200 bg-white/95 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] backdrop-blur"
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6 md:flex-row md:items-center md:gap-8 lg:px-12">
             <div className="flex-1">
