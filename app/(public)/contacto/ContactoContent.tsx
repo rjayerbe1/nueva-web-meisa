@@ -21,6 +21,7 @@ import type { PlantaPublica } from "@/lib/content/plantas"
 import type { TalentoPublico } from "@/lib/talento/publico"
 import { sendGAEvent } from "@next/third-parties/google"
 
+import { MapaConClic } from "@/components/maps/MapaConClic"
 import { ProjectTypeSelector } from "@/components/contacto/ProjectTypeSelector"
 import {
   ProjectStageSelector,
@@ -746,16 +747,10 @@ export default function ContactoContent({
                 className="group bg-slate-950 hover:bg-slate-900 transition-colors text-left flex flex-col"
               >
                 <div className="relative h-44 md:h-52 overflow-hidden border-b border-white/10">
-                  <iframe
-                    src={planta.mapEmbedUrl ?? ""}
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0 }}
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    className="pointer-events-none grayscale group-hover:grayscale-0 transition-all duration-500"
-                  />
+                  {/* Sin mapa aquí: toda la tarjeta es un botón y el mapa se abre en el detalle. */}
+                  <div className="flex h-full items-center justify-center bg-slate-900 group-hover:bg-slate-800 transition-colors">
+                    <MapPin className="w-10 h-10 text-white/30 group-hover:text-white/60 transition-colors" strokeWidth={1.25} />
+                  </div>
                   <div className="absolute top-2 left-2 z-10 bg-slate-950 border border-white/20 px-2.5 py-1 flex items-center gap-1.5">
                     <MapPin
                       className="w-3 h-3 text-white"
@@ -930,16 +925,9 @@ export default function ContactoContent({
 
               <div className="px-8 pt-8">
                 <div className="relative h-[380px] md:h-[450px] overflow-hidden border border-white/10">
-                  <iframe
-                    src={selectedPlanta.mapEmbedUrl ?? ""}
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0 }}
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    className="w-full h-full"
-                  />
+                  {selectedPlanta.mapEmbedUrl && (
+                    <MapaConClic src={selectedPlanta.mapEmbedUrl} lugar={selectedPlanta.nombre} oscuro className="w-full h-full" />
+                  )}
                   {selectedPlanta.googleMapsUrl && (
                     <a
                       href={selectedPlanta.googleMapsUrl}

@@ -181,6 +181,13 @@ export default function SignInPage() {
                 ¿Olvidaste tu contraseña?
               </Link>
             </div>
+
+            <p className="text-center text-xs leading-relaxed text-gray-500">
+              Para mantener tu sesión usamos cookies necesarias. Este panel no usa analítica.{" "}
+              <Link href="/politica-cookies" className="text-blue-600 underline underline-offset-2 hover:text-blue-700">
+                Política de cookies
+              </Link>
+            </p>
           </form>
         </div>
 

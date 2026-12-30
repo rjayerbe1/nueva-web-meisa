@@ -3,7 +3,7 @@ import { Bebas_Neue, Lato } from 'next/font/google'
 import './globals.css'
 import { SessionProvider } from '@/components/providers/SessionProvider'
 import { GlobalSchemas } from '@/components/seo/JsonLdSchema'
-import { GoogleAnalytics } from '@next/third-parties/google'
+import { AvisoCookies } from '@/components/privacidad/AvisoCookies'
 
 // Bebas Neue para títulos - alto impacto, condensada
 const bebasNeue = Bebas_Neue({
@@ -120,8 +120,8 @@ export default function RootLayout({
         <SessionProvider>
           {children}
         </SessionProvider>
-        {/* GA4 — el measurement ID es público por naturaleza (visible en el HTML) */}
-        <GoogleAnalytics gaId="G-4KPN0N39VK" />
+        {/* GA4 solo se carga si la persona lo acepta en el aviso de cookies. El ID es público. */}
+        <AvisoCookies gaId="G-4KPN0N39VK" />
       </body>
     </html>
   )

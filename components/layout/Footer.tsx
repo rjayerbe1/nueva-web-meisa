@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { Facebook, Instagram, Linkedin, Youtube, Globe } from 'lucide-react'
+import { BotonConfigurarCookies } from '@/components/privacidad/AvisoCookies'
 
 type IconComponent = React.ComponentType<{ className?: string }>
 
@@ -99,6 +100,13 @@ export function Footer({ links, social, plantas }: FooterProps = {}) {
     byGroup.set(l.grupo, arr)
   }
   const legalLinks = byGroup.get('legal') ?? []
+  // Van en código para que no dependan de lo que se edite en el panel.
+  for (const [label, href] of [
+    ['Política de cookies', '/politica-cookies'],
+    ['Términos y condiciones', '/terminos-y-condiciones'],
+  ]) {
+    if (!legalLinks.some((l) => l.href === href)) legalLinks.push({ grupo: 'legal', label, href })
+  }
   const columnKeys = [
     ...COLUMN_ORDER.filter((g) => byGroup.has(g)),
     ...Array.from(byGroup.keys()).filter((g) => g !== 'legal' && !COLUMN_ORDER.includes(g)),
@@ -181,15 +189,14 @@ export function Footer({ links, social, plantas }: FooterProps = {}) {
           <p className="font-lato text-white/40 text-xs">
             © {year} MEISA Metálicas e Ingeniería S.A.S. · Todos los derechos reservados
           </p>
-          {legalLinks.length > 0 && (
-            <div className="flex flex-wrap gap-x-6 gap-y-2 font-lato text-white/40 text-xs">
-              {legalLinks.map((link) => (
-                <Link key={link.href + link.label} href={link.href} className="hover:text-white transition-colors">
-                  {link.label}
-                </Link>
-              ))}
-            </div>
-          )}
+          <div className="flex flex-wrap gap-x-6 gap-y-2 font-lato text-white/40 text-xs">
+            {legalLinks.map((link) => (
+              <Link key={link.href + link.label} href={link.href} className="hover:text-white transition-colors">
+                {link.label}
+              </Link>
+            ))}
+            <BotonConfigurarCookies className="hover:text-white transition-colors" />
+          </div>
         </div>
       </div>
     </footer>

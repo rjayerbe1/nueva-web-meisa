@@ -377,6 +377,12 @@ export function PortalCertificados() {
                 <li>El código llega al correo que MEISA tiene registrado para el NIT, el mismo al que enviamos los certificados.</li>
                 <li>Aquí están los certificados de retención en la fuente, timbre, IVA e ICA que ya expedimos, agrupados por año.</li>
                 <li>Cada certificado trae un código de verificación para comprobar que es auténtico.</li>
+                <li>
+                  Al entrar guardamos una cookie necesaria que mantiene tu sesión durante 2 horas.{" "}
+                  <Link href="/politica-cookies" className={enlace}>
+                    Política de cookies
+                  </Link>
+                </li>
               </ul>
             </div>
             <div className="border border-slate-200 bg-white p-5 sm:p-6">
