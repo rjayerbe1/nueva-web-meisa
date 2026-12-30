@@ -1,157 +1,237 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { DocumentoLegal, enlaceLegal, Lista, Numeral } from "@/components/legal/DocumentoLegal"
 import { BotonConfigurarCookies } from "@/components/privacidad/AvisoCookies"
 import { DURACION_DIAS } from "@/lib/privacidad/consentimiento"
 
 export const metadata: Metadata = {
   title: "Política de cookies",
-  description: "Qué cookies usa meisa.com.co, para qué sirve cada una y cómo cambiar tu decisión.",
+  description: "Qué cookies usa meisa.com.co, para qué sirven y cómo aceptarlas, rechazarlas o eliminarlas.",
   alternates: { canonical: "/politica-cookies" },
 }
 
-interface Fila {
-  nombre: string
-  quien: string
-  para: string
-  dura: string
-}
-
-// Inventario revisado contra el código y el sitio en producción. Si se agrega
-// una herramienta que escriba cookies, se añade aquí y se sube VERSION en
-// lib/privacidad/consentimiento.ts para volver a pedir la autorización.
-const NECESARIAS: Fila[] = [
+// Inventario revisado contra el código. Si se agrega una herramienta que guarde
+// datos en el navegador, se añade aquí; si además tiene una finalidad nueva, se
+// sube VERSION en lib/privacidad/consentimiento.ts para volver a preguntar.
+const COOKIES: { nombre: string; tipo: string; proveedor: string; finalidad: string; duracion: string }[] = [
+  {
+    nombre: "_ga",
+    tipo: "Analítica",
+    proveedor: "Google Analytics",
+    finalidad: "Distinguir a los visitantes",
+    duracion: "Hasta 2 años",
+  },
+  {
+    nombre: "_ga_4KPN0N39VK",
+    tipo: "Analítica",
+    proveedor: "Google Analytics",
+    finalidad: "Mantener el estado de la sesión de medición",
+    duracion: "Hasta 2 años",
+  },
   {
     nombre: "meisa_consentimiento",
-    quien: "MEISA",
-    para: "Recordar si aceptaste o rechazaste la analítica.",
-    dura: `${DURACION_DIAS} días`,
+    tipo: "Necesaria",
+    proveedor: "MEISA",
+    finalidad: "Recordar si usted aceptó o rechazó las cookies",
+    duracion: `${DURACION_DIAS} días`,
   },
   {
     nombre: "meisa_cert_ret",
-    quien: "MEISA",
-    para: "Mantener abierta la sesión del portal de certificados de retención para proveedores. Solo viaja a ese portal.",
-    dura: "2 horas",
+    tipo: "Necesaria",
+    proveedor: "MEISA",
+    finalidad: "Mantener la sesión del portal de certificados para proveedores",
+    duracion: "2 horas",
   },
   {
     nombre: "__Host-next-auth.csrf-token, __Secure-next-auth.callback-url",
-    quien: "MEISA",
-    para: "Proteger el formulario de inicio de sesión del panel interno y volver a la página de origen.",
-    dura: "Hasta cerrar el navegador",
+    tipo: "Necesaria",
+    proveedor: "MEISA",
+    finalidad: "Proteger el inicio de sesión del panel interno y volver a la página de origen",
+    duracion: "Hasta cerrar el navegador",
   },
   {
     nombre: "__Secure-next-auth.session-token",
-    quien: "MEISA",
-    para: "Mantener la sesión del personal de MEISA en el panel interno.",
-    dura: "Hasta 30 días o hasta cerrar sesión",
+    tipo: "Necesaria",
+    proveedor: "MEISA",
+    finalidad: "Mantener la sesión del personal de MEISA en el panel interno",
+    duracion: "Hasta 30 días o hasta cerrar sesión",
   },
   {
     nombre: "__Secure-next-auth.state, __Secure-next-auth.pkce.code_verifier",
-    quien: "MEISA",
-    para: "Completar con seguridad el inicio de sesión del personal con su cuenta de Google.",
-    dura: "15 minutos",
+    tipo: "Necesaria",
+    proveedor: "MEISA",
+    finalidad: "Completar con seguridad el ingreso del personal con su cuenta de Google",
+    duracion: "15 minutos",
   },
-]
-
-const ANALITICA: Fila[] = [
   {
-    nombre: "_ga, _ga_4KPN0N39VK",
-    quien: "Google (Google Analytics 4)",
-    para: "Contar visitas y saber, de forma agregada, qué páginas se consultan y desde dónde llegan.",
-    dura: "Hasta 2 años",
+    nombre: "nextauth.message",
+    tipo: "Necesaria (almacenamiento local)",
+    proveedor: "MEISA",
+    finalidad: "Coordinar el estado de la sesión entre pestañas",
+    duracion: "Hasta que se borre",
+  },
+  {
+    nombre: "meisa_chat_session",
+    tipo: "Necesaria (almacenamiento local)",
+    proveedor: "MEISA",
+    finalidad: "Identificar la conversación con el asistente virtual para poder continuarla",
+    duracion: "Hasta que se borre",
+  },
+  {
+    nombre: "meisa_chat_hint_seen",
+    tipo: "Necesaria (almacenamiento local)",
+    proveedor: "MEISA",
+    finalidad: "Recordar que ya se mostró el saludo del asistente virtual",
+    duracion: "Hasta que se borre",
   },
 ]
-
-function Tabla({ filas }: { filas: Fila[] }) {
-  return (
-    <div className="overflow-x-auto border border-slate-200 bg-white">
-      <table className="w-full min-w-[640px] text-left font-lato text-sm">
-        <thead className="bg-slate-50 text-slate-700">
-          <tr>
-            <th className="px-4 py-3 font-bold">Cookie</th>
-            <th className="px-4 py-3 font-bold">De quién</th>
-            <th className="px-4 py-3 font-bold">Para qué</th>
-            <th className="px-4 py-3 font-bold">Duración</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-200 text-slate-600">
-          {filas.map((f) => (
-            <tr key={f.nombre}>
-              <td className="px-4 py-3 font-mono text-xs text-slate-900">{f.nombre}</td>
-              <td className="px-4 py-3">{f.quien}</td>
-              <td className="px-4 py-3">{f.para}</td>
-              <td className="px-4 py-3 whitespace-nowrap">{f.dura}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-const titulo = "mb-3 font-lato text-xl font-bold text-slate-900"
-const parrafo = "font-lato text-base leading-relaxed text-slate-600"
 
 export default function PoliticaCookiesPage() {
   return (
-    <div className="bg-slate-50 pt-28 md:pt-36">
-      <div className="mx-auto max-w-4xl space-y-10 px-4 pb-16 sm:px-6 md:pb-24 lg:px-12">
-        <header>
-          <h1 className="font-bebas text-5xl tracking-wide text-slate-900 md:text-6xl">Política de cookies</h1>
-          <p className={`${parrafo} mt-4`}>
-            Una cookie es un archivo pequeño que el sitio guarda en tu navegador. En meisa.com.co usamos las necesarias
-            para que funcionen los portales de acceso y, solo si lo autorizas, las de Google Analytics.
-          </p>
-        </header>
+    <DocumentoLegal
+      titulo="Política de cookies"
+      intro="Esta política explica qué cookies usa meisa.com.co, para qué sirven y cómo puede aceptarlas, rechazarlas o eliminarlas."
+    >
+      <Numeral titulo="1. Responsable">
+        <p>
+          El responsable es Metálicas e Ingeniería S.A.S. (MEISA), NIT 817000639-1, con domicilio en la Vía Panamericana
+          6 Sur – 195, Jamundí, Valle del Cauca, Colombia.
+        </p>
+      </Numeral>
 
-        <section>
-          <h2 className={titulo}>Cookies necesarias</h2>
-          <p className={`${parrafo} mb-4`}>
-            Sin ellas no se puede iniciar sesión en los portales ni recordar tu elección. No sirven para seguirte ni
-            para publicidad, y no se pueden desactivar desde el aviso.
-          </p>
-          <Tabla filas={NECESARIAS} />
-        </section>
+      <Numeral titulo="2. Qué son las cookies">
+        <p>
+          Son pequeños archivos que un sitio web guarda en su navegador. Permiten que el sitio funcione, recuerde sus
+          preferencias o mida cómo se utiliza. Esta política también cubre tecnologías similares, como el almacenamiento
+          local del navegador.
+        </p>
+      </Numeral>
 
-        <section>
-          <h2 className={titulo}>Cookies de analítica (con tu autorización)</h2>
-          <p className={`${parrafo} mb-4`}>
-            Google Analytics no se carga hasta que eliges «Aceptar analítica» en el aviso. Si eliges «Solo
-            necesarias», no se carga y borramos sus cookies. No se usa en el panel interno.
-          </p>
-          <Tabla filas={ANALITICA} />
-        </section>
+      <Numeral titulo="3. Qué cookies usamos">
+        <div className="overflow-x-auto border border-slate-200 bg-white">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="bg-slate-50 text-slate-700">
+              <tr>
+                {["Nombre", "Tipo", "Proveedor", "Finalidad", "Duración"].map((t) => (
+                  <th key={t} scope="col" className="px-4 py-3 font-bold">
+                    {t}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {COOKIES.map((c) => (
+                <tr key={c.nombre} className="align-top">
+                  <td className="max-w-[230px] break-words px-4 py-3 font-mono text-xs text-slate-900">{c.nombre}</td>
+                  <td className="px-4 py-3">{c.tipo}</td>
+                  <td className="px-4 py-3">{c.proveedor}</td>
+                  <td className="px-4 py-3">{c.finalidad}</td>
+                  <td className="px-4 py-3">{c.duracion}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          El navegador puede acortar estos plazos. Google publica la{" "}
+          <a
+            href="https://support.google.com/analytics/answer/11397207?hl=es"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={enlaceLegal}
+          >
+            descripción y duración de las cookies de Analytics
+          </a>
+          .
+        </p>
+      </Numeral>
 
-        <section>
-          <h2 className={titulo}>Otros datos que guarda el navegador</h2>
-          <p className={parrafo}>
-            El asistente de chat guarda en el almacenamiento local de tu navegador un identificador aleatorio de la
-            conversación (<span className="font-mono text-sm">meisa_chat_session</span>) y si ya viste su aviso de
-            bienvenida. Cuando envías tus datos de contacto desde el chat, Cloudflare Turnstile comprueba que no seas
-            un programa automático. Los videos de YouTube solo se cargan cuando les das reproducir, desde
-            youtube-nocookie.com.
-          </p>
-        </section>
+      <Numeral titulo="4. Qué información recopilan">
+        <p>
+          Las cookies analíticas pueden registrar un identificador del navegador, las páginas visitadas, el tiempo de
+          navegación, el sitio de procedencia, el tipo de dispositivo y el sistema operativo. La conexión también
+          transmite la dirección IP.
+        </p>
+        <p>
+          Usamos estos datos para conocer el rendimiento del sitio y mejorar sus contenidos. Cuando la información
+          permita identificar a una persona, la trataremos como dato personal.
+        </p>
+      </Numeral>
 
-        <section>
-          <h2 className={titulo}>Cambiar tu decisión</h2>
-          <p className={`${parrafo} mb-4`}>
-            Puedes cambiarla en cualquier momento. También puedes borrar las cookies desde la configuración de tu
-            navegador.
-          </p>
-          <BotonConfigurarCookies className="min-h-[44px] border border-blue-700 bg-blue-700 px-5 font-lato text-sm font-bold text-white transition-colors hover:bg-blue-800" />
-        </section>
+      <Numeral titulo="5. Su consentimiento">
+        <p>
+          Las cookies necesarias funcionan siempre, porque el sitio las requiere para operar. Las analíticas solo se
+          activan si usted las acepta.
+        </p>
+        <p>
+          Puede rechazarlas y seguir navegando. También puede cambiar su decisión en cualquier momento desde el enlace
+          «Configurar cookies» del pie de página.
+        </p>
+        <BotonConfigurarCookies className="min-h-[44px] border border-slate-400 bg-white px-5 text-sm font-bold text-slate-900 transition-colors hover:border-slate-900" />
+      </Numeral>
 
-        <section>
-          <h2 className={titulo}>Tus datos personales</h2>
-          <p className={parrafo}>
-            El tratamiento de tus datos personales y la forma de ejercer tus derechos están en la{" "}
-            <Link href="/politica-datos" className="font-semibold text-blue-700 underline underline-offset-2">
-              Política de Tratamiento de Datos
-            </Link>{" "}
-            de MEISA Metálicas e Ingeniería S.A.S.
-          </p>
-        </section>
-      </div>
-    </div>
+      <Numeral titulo="6. Cómo eliminarlas desde el navegador">
+        <p>
+          Chrome, Edge, Firefox y Safari permiten borrar o bloquear cookies desde su configuración de privacidad. Si
+          bloquea las necesarias, algunas funciones, como los portales con acceso, pueden fallar.
+        </p>
+      </Numeral>
+
+      <Numeral titulo="7. Servicios de terceros">
+        <Lista>
+          <li>
+            <strong>Google Analytics:</strong> procesa los datos de medición, que pueden almacenarse fuera de Colombia.
+          </li>
+          <li>
+            <strong>Google Maps:</strong> las páginas de contacto y de empresa ofrecen mapas de las plantas, que solo se
+            cargan si usted los abre. Al cargarlos, Google recibe datos de conexión y puede usar sus propias cookies.
+          </li>
+          <li>
+            <strong>YouTube:</strong> los videos solo se cargan cuando usted los reproduce, desde youtube-nocookie.com.
+          </li>
+          <li>
+            <strong>Asistente virtual:</strong> genera sus respuestas con servicios de inteligencia artificial de
+            Anthropic y Google. MEISA guarda las conversaciones.
+          </li>
+          <li>
+            <strong>Cloudflare Turnstile:</strong> comprueba que quien usa el asistente virtual no sea un programa
+            automático y para ello recibe datos de conexión.
+          </li>
+          <li>
+            <strong>WhatsApp y redes sociales:</strong> al abrir estos enlaces, usted pasa a servicios con políticas
+            propias.
+          </li>
+        </Lista>
+        <p>
+          Consulte la{" "}
+          <a href="https://policies.google.com/privacy?hl=es" target="_blank" rel="noopener noreferrer" className={enlaceLegal}>
+            Política de Privacidad de Google
+          </a>{" "}
+          para conocer su tratamiento de datos.
+        </p>
+      </Numeral>
+
+      <Numeral titulo="8. Sus derechos">
+        <p>
+          Usted puede conocer, actualizar, rectificar y suprimir sus datos personales, y revocar su autorización. Escriba
+          a{" "}
+          <a href="mailto:juridica@meisa.com.co" className={enlaceLegal}>
+            juridica@meisa.com.co
+          </a>{" "}
+          o llame al (602) 312 0050 al 53, ext. 110. El procedimiento y los plazos están en la{" "}
+          <Link href="/politica-datos" className={enlaceLegal}>
+            Política de Tratamiento de Datos
+          </Link>
+          .
+        </p>
+      </Numeral>
+
+      <Numeral titulo="9. Cambios">
+        <p>
+          Actualizaremos esta política cuando cambien las cookies del sitio o la normativa. Si agregamos cookies con una
+          finalidad nueva, volveremos a pedir su autorización.
+        </p>
+      </Numeral>
+    </DocumentoLegal>
   )
 }

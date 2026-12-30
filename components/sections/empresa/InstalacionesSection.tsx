@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion'
 import { MapPin, Weight, Ruler } from 'lucide-react'
+import { MapaConClic } from '@/components/maps/MapaConClic'
 import type { PlantaPublica } from '@/lib/content/plantas'
 
 interface Props {
@@ -47,14 +48,9 @@ export function InstalacionesSection({ plantas }: Props) {
               <div className="bg-white border border-slate-200 hover:border-slate-400 transition-colors duration-300 h-full flex flex-col">
                 {planta.mapEmbedUrl && (
                   <div className="h-48 relative overflow-hidden border-b border-slate-200">
-                    <iframe
+                    <MapaConClic
                       src={planta.mapEmbedUrl}
-                      width="100%"
-                      height="100%"
-                      style={{ border: 0 }}
-                      allowFullScreen
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
+                      lugar={planta.nombre}
                       className="grayscale hover:grayscale-0 transition-all duration-500"
                     />
                     {/* Overlay clickable que tapa el botón "Maps" de Google y lo reemplaza por nuestro link */}

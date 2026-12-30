@@ -100,9 +100,12 @@ export function Footer({ links, social, plantas }: FooterProps = {}) {
     byGroup.set(l.grupo, arr)
   }
   const legalLinks = byGroup.get('legal') ?? []
-  // La política de cookies va en código: el aviso de cookies enlaza a ella.
-  if (!legalLinks.some((l) => l.href === '/politica-cookies')) {
-    legalLinks.push({ grupo: 'legal', label: 'Política de cookies', href: '/politica-cookies' })
+  // Van en código para que no dependan de lo que se edite en el panel.
+  for (const [label, href] of [
+    ['Política de cookies', '/politica-cookies'],
+    ['Términos y condiciones', '/terminos-y-condiciones'],
+  ]) {
+    if (!legalLinks.some((l) => l.href === href)) legalLinks.push({ grupo: 'legal', label, href })
   }
   const columnKeys = [
     ...COLUMN_ORDER.filter((g) => byGroup.has(g)),
